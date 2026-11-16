@@ -1,0 +1,2 @@
+py editor.py
+pause
