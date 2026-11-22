@@ -28,13 +28,15 @@ class AITextEditor:
             
         self.llm = None
         self.model_loaded = False
-        self.amount = 3  # Number of tokens to generate, updated by slider
+        self.amount = 12  # Number of tokens to generate, updated by slider
 
         # Editor state
         self.mode = "basic"  # basic or edit
         self.current_file = None
         self.is_generating = False
-
+        self.loop_autocomplete_enabled = False
+        self.loop_after_id = None
+        
         # Setup UI
         self.setup_ui()
 
@@ -43,6 +45,112 @@ class AITextEditor:
     
     def update_label(self, value):
         self.amount = int(float(value))
+    def toggle_loop_autocomplete(self):
+        """Start or stop repeated AI autocompletion."""
+        if self.loop_autocomplete_enabled:
+            self.stop_loop_autocomplete()
+            return
+
+        if self.mode != "edit" or not self.model_loaded:
+            return
+
+        self.loop_autocomplete_enabled = True
+        self.loop_button.config(text="■ Stop Loop")
+        self.update_gen_status("Loop autocomplete enabled", "blue")
+        self._schedule_loop_autocomplete(100)
+
+    def stop_loop_autocomplete(self):
+        """Stop repeated autocompletion and cancel any pending callback."""
+        self.loop_autocomplete_enabled = False
+
+        if self.loop_after_id is not None:
+            self.root.after_cancel(self.loop_after_id)
+            self.loop_after_id = None
+
+        if hasattr(self, "loop_button"):
+            self.loop_button.config(text="▶ Start Loop")
+
+    def _schedule_loop_autocomplete(self, delay_ms=500):
+        if self.loop_autocomplete_enabled:
+            self.loop_after_id = self.root.after(
+                delay_ms, self._run_loop_autocomplete
+            )
+
+    def _run_loop_autocomplete(self):
+        self.loop_after_id = None
+
+        if not self.loop_autocomplete_enabled:
+            return
+
+        if self.mode != "edit" or not self.model_loaded:
+            self.stop_loop_autocomplete()
+            return
+
+        # Wait until the previous generation has finished.
+        if self.is_generating:
+            self._schedule_loop_autocomplete(250)
+            return
+
+        # Stop if the editor contains no text to continue from.
+        text = self.text_editor.get("1.0", "end-1c")
+        if not text.strip():
+            self.stop_loop_autocomplete()
+            self.update_gen_status("Type some text to start the loop", "orange")
+            return
+
+        self._start_stream_loop_step(text)
+
+    def _start_stream_loop_step(self, text):
+        """Start one streamed loop cycle. Tokens appear in the editor as they are generated."""
+        self.is_generating = True
+        self.autocomplete_button.config(state=tk.DISABLED)
+        self.text_editor.mark_set("stream_start", tk.INSERT)
+        self.text_editor.mark_gravity("stream_start", tk.LEFT)
+
+        thread = threading.Thread(target=self._stream_worker, args=(text,), daemon=True)
+        thread.start()
+
+    def _stream_worker(self, text):
+        """Runs in a background thread: forwards each streamed token to the UI thread."""
+        self.update_gen_status("🔁 Loop: streaming...", "blue")
+        try:
+            stream = self.llm(
+                text,
+                max_tokens=self.amount,
+                temperature=0.7,
+                top_p=0.9,
+                top_k=20,
+                repeat_penalty=1.05,
+                stop=None,
+                stream=True
+            )
+            for chunk in stream:
+                if not self.loop_autocomplete_enabled:
+                    break  # User stopped the loop; abandon the stream.
+                piece = chunk["choices"][0]["text"]
+                if piece:
+                    self.root.after(0, lambda p=piece: self._append_stream_piece(p))
+        except Exception as e:
+            self.update_gen_status(f"✗ Error: {str(e)[:30]}", "red")
+            print(f"Loop streaming error: {str(e)}")
+        finally:
+            self.root.after(0, self._finish_stream_loop_step)
+
+    def _append_stream_piece(self, piece):
+        """Runs on the UI thread: insert one streamed token at the cursor."""
+        self.text_editor.insert(tk.INSERT, piece)
+        self.text_editor.tag_add("completion", "stream_start", tk.INSERT)
+        self.text_editor.tag_config("completion", background="#90EE90")
+        self.update_counts()
+
+    def _finish_stream_loop_step(self):
+        """Runs on the UI thread after a streamed cycle ends; schedules the next one."""
+        self.is_generating = False
+        self.autocomplete_button.config(state=tk.NORMAL if self.mode == "edit" else tk.DISABLED)
+        self.root.after(2000, lambda: self.text_editor.tag_remove("completion", "1.0", tk.END))
+
+        if self.loop_autocomplete_enabled:
+            self._schedule_loop_autocomplete(0)
 
     def setup_ui(self):
         """Setup the user interface"""
@@ -105,7 +213,15 @@ class AITextEditor:
             state=tk.DISABLED
         )
         self.autocomplete_button.pack(side=tk.LEFT, padx=5)
-
+        
+        self.loop_button = ttk.Button(
+            toolbar,
+            text="▶ Start Loop",
+            command=self.toggle_loop_autocomplete,
+            state=tk.DISABLED
+        )
+        self.loop_button.pack(side=tk.LEFT, padx=5)
+        
         # Length / Amount slider
         slider_frame = ttk.Frame(toolbar)
         slider_frame.pack(side=tk.LEFT, padx=10)
@@ -113,7 +229,7 @@ class AITextEditor:
         slider = tk.Scale(
             slider_frame,
             from_=1,
-            to=300,
+            to=3000,
             orient=tk.HORIZONTAL,
             command=self.update_label,
             length=100
@@ -192,13 +308,23 @@ class AITextEditor:
                 # n_ctx sets context window size; n_threads can be configured if needed
                 self.llm = Llama(
                     model_path=self.model_path,
-                    n_ctx=2048,
+                    n_ctx=16384,
+                    n_batch=512,      
+                    n_gpu_layers=14,
                     n_threads=os.cpu_count() or 4,
+                    flash_attn=True,
                     verbose=False
                 )
 
                 self.model_loaded = True
                 self.update_model_status("✓ Model ready (GGUF)", "green")
+                
+                self.root.after(
+                    0,
+                    lambda: self.loop_button.config(
+                        state=tk.NORMAL if self.mode == "edit" else tk.DISABLED
+                    )
+                )
 
             except Exception as e:
                 self.model_loaded = False
@@ -225,6 +351,7 @@ class AITextEditor:
         self.mode = mode
 
         if mode == "edit":
+            self.loop_button.config(state=tk.NORMAL if self.model_loaded else tk.DISABLED)
             self.mode_button.config(text="✏ Switch to Basic Mode")
             self.status_label.config(text="Mode: EDIT (AI)", foreground="blue")
             self.autocomplete_button.config(state=tk.NORMAL if self.model_loaded else tk.DISABLED)
@@ -240,6 +367,8 @@ class AITextEditor:
             self.status_label.config(text="Mode: BASIC", foreground="gray")
             self.autocomplete_button.config(state=tk.DISABLED)
             self.text_editor.config(bg="#ffffff")  # White background
+            self.stop_loop_autocomplete()
+            self.loop_button.config(state=tk.DISABLED)
 
     def on_tab_key(self, event):
         """Handle Tab key press"""
@@ -287,6 +416,8 @@ class AITextEditor:
                     state=tk.NORMAL if self.mode == "edit" else tk.DISABLED
                 ))
                 self.root.after(3000, lambda: self.update_gen_status("", "black"))
+                if self.loop_autocomplete_enabled:
+                    self.root.after(0, lambda: self._schedule_loop_autocomplete(500))
 
         thread = threading.Thread(target=generate, daemon=True)
         thread.start()
@@ -294,7 +425,7 @@ class AITextEditor:
     def generate_completion(self, text):
         """Generate text completion using the GGUF model"""
         try:
-            output = self.llm(
+            '''put = self.llm(
                 text,
                 max_tokens=self.amount,
                 temperature=0.7,
@@ -304,7 +435,23 @@ class AITextEditor:
             )
             
             completion = output["choices"][0]["text"]
+            return completion'''
+            output = self.llm(
+                text,
+                max_tokens=self.amount,
+                temperature=0.7,
+                top_p=0.9,
+                top_k=20,
+                repeat_penalty=1.05,
+                stop=None,
+                stream=True
+            )
+            completion = ""
+            for chunk in output:
+                completion += chunk["choices"][0]["text"]
+            
             return completion
+
 
         except Exception as e:
             print(f"Error in generate_completion: {str(e)}")
@@ -464,6 +611,7 @@ powered by llama-cpp-python.
 
     def exit_app(self):
         if self.confirm_save_changes():
+            self.stop_loop_autocomplete()
             self.root.quit()
 
 
