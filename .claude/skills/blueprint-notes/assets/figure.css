@@ -1,0 +1,9 @@
+.ico{fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.k-main{stroke:var(--main);} .k-worker{stroke:var(--worker);} .k-memory{stroke:var(--memory);}
+.k-signal{stroke:var(--signal);} .k-alert{stroke:var(--alert);} .k-ink{stroke:var(--ink);} .k-muted{stroke:var(--ink-muted);}
+.t-label{font:600 13px var(--font-sans);fill:var(--ink);}
+.t-sub{font:400 12px var(--font-sans);fill:var(--ink-muted);}
+.t-code{font:400 11.5px var(--font-mono);fill:var(--ink);}
+.t-ink{fill:var(--ink);} .t-muted{fill:var(--ink-muted);}
+.t-main{fill:var(--main);} .t-worker{fill:var(--worker);} .t-memory{fill:var(--memory);} .t-signal{fill:var(--signal);} .t-alert{fill:var(--alert);}
+.gridpat circle{fill:var(--grid);}

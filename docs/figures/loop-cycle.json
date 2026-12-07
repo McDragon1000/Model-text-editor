@@ -1,0 +1,215 @@
+{
+  "type": "timeline",
+  "alt": "One loop cycle: the UI thread starts a stream thread and stays free; each token comes back through root.after and is inserted; the finish step clears is_generating and schedules the next cycle.",
+  "width": 860,
+  "duration": 69.4,
+  "lanes": [
+    {
+      "id": "main",
+      "role": "main",
+      "icon": "cpu",
+      "name": "UI thread",
+      "sub": "Tk mainloop"
+    },
+    {
+      "id": "w",
+      "role": "worker",
+      "icon": "batch",
+      "name": "stream thread",
+      "sub": "_stream_worker"
+    }
+  ],
+  "tracks_after": "main",
+  "tracks": [
+    {
+      "id": "gen",
+      "name": "",
+      "segments": [
+        {
+          "from": 0,
+          "to": 6,
+          "label": "False"
+        },
+        {
+          "from": 6,
+          "to": 60,
+          "label": "True",
+          "strong": true
+        },
+        {
+          "from": 60,
+          "to": 69.4,
+          "label": "False"
+        }
+      ]
+    }
+  ],
+  "spans": [
+    {
+      "lane": "main",
+      "from": 0,
+      "to": 9.5,
+      "state": "work",
+      "label": "start step",
+      "icon": null
+    },
+    {
+      "lane": "main",
+      "from": 10,
+      "to": 36.5,
+      "state": "work",
+      "label": "mainloop · UI stays free"
+    },
+    {
+      "lane": "main",
+      "from": 37.5,
+      "to": 45,
+      "state": "work",
+      "label": "+ piece",
+      "icon": null
+    },
+    {
+      "lane": "main",
+      "from": 48.5,
+      "to": 56,
+      "state": "work",
+      "label": "+ piece",
+      "icon": null
+    },
+    {
+      "lane": "main",
+      "from": 59.5,
+      "to": 69.4,
+      "state": "work",
+      "label": "finish",
+      "icon": null
+    },
+    {
+      "lane": "w",
+      "from": 10,
+      "to": 26,
+      "state": "work",
+      "label": "read prompt",
+      "icon": null
+    },
+    {
+      "lane": "w",
+      "from": 26.5,
+      "to": 37,
+      "state": "work",
+      "label": "token 1",
+      "icon": null
+    },
+    {
+      "lane": "w",
+      "from": 37.5,
+      "to": 48,
+      "state": "work",
+      "label": "token 2",
+      "icon": null
+    },
+    {
+      "lane": "w",
+      "from": 48.5,
+      "to": 59,
+      "state": "work",
+      "label": "token N",
+      "icon": null
+    }
+  ],
+  "events": [
+    {
+      "lane": "w",
+      "at": 59.4,
+      "kind": "exit"
+    }
+  ],
+  "arrows": [
+    {
+      "from": [
+        "main",
+        6
+      ],
+      "to": [
+        "track:gen",
+        6
+      ],
+      "kind": "write"
+    },
+    {
+      "from": [
+        "main",
+        9.7
+      ],
+      "to": [
+        "w",
+        10.2
+      ],
+      "kind": "handoff",
+      "label": "thread.start()",
+      "label_dy": 30
+    },
+    {
+      "from": [
+        "w",
+        37
+      ],
+      "to": [
+        "main",
+        37.5
+      ],
+      "kind": "signal",
+      "label": "after(0)",
+      "label_dy": -34
+    },
+    {
+      "from": [
+        "w",
+        48
+      ],
+      "to": [
+        "main",
+        48.5
+      ],
+      "kind": "signal"
+    },
+    {
+      "from": [
+        "w",
+        59
+      ],
+      "to": [
+        "main",
+        59.5
+      ],
+      "kind": "signal"
+    },
+    {
+      "from": [
+        "main",
+        60
+      ],
+      "to": [
+        "track:gen",
+        60
+      ],
+      "kind": "write"
+    }
+  ],
+  "ticks": [
+    {
+      "at": 26.3,
+      "name": "t0",
+      "label": "first token"
+    },
+    {
+      "at": 59.3,
+      "name": "t1",
+      "label": "stream done"
+    }
+  ],
+  "tracks_header": {
+    "name": "shared flag",
+    "sub": "is_generating"
+  }
+}

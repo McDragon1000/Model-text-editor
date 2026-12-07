@@ -1,0 +1,140 @@
+{
+  "type": "codemap",
+  "alt": "Code map of editor.py: main() builds AITextEditor, whose __init__ builds the UI and starts the model loader; the Tab autocomplete and the loop both read the Llama instance and the shared flags.",
+  "panels": [
+    {
+      "title": "Entry point",
+      "boxes": [
+        {
+          "id": "main",
+          "name": "main()",
+          "code": true,
+          "role": "main",
+          "icon": "cpu",
+          "lines": [
+            "argv[1] or default path",
+            "AITextEditor(root, path)"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Run by __init__",
+      "boxes": [
+        {
+          "id": "ui",
+          "name": "setup_ui",
+          "code": true,
+          "role": "main",
+          "icon": "lane",
+          "lines": [
+            "menus, toolbar",
+            "key bindings"
+          ]
+        },
+        {
+          "id": "load",
+          "name": "load_model_async",
+          "code": true,
+          "role": "worker",
+          "icon": "disk",
+          "lines": [
+            "Llama(...)",
+            "on a thread"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Edit mode (F2)",
+      "boxes": [
+        {
+          "id": "loop",
+          "name": "loop",
+          "role": "worker",
+          "icon": "clock",
+          "lines": [
+            "Start Loop button",
+            "streams forever"
+          ]
+        },
+        {
+          "id": "ac",
+          "name": "autocomplete",
+          "code": true,
+          "role": "worker",
+          "icon": "batch",
+          "lines": [
+            "Tab or button",
+            "one completion"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Shared state",
+      "boxes": [
+        {
+          "id": "flags",
+          "name": "flags",
+          "role": "memory",
+          "icon": "slot",
+          "lines": [
+            "is_generating",
+            "loop_..._enabled"
+          ]
+        },
+        {
+          "id": "llm",
+          "name": "self.llm",
+          "code": true,
+          "role": "memory",
+          "icon": "memory",
+          "lines": [
+            "one Llama",
+            "for every call"
+          ]
+        }
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "from": "main",
+      "to": "ui",
+      "role": "main"
+    },
+    {
+      "from": "main",
+      "to": "load",
+      "role": "main"
+    },
+    {
+      "from": "ui",
+      "to": "ac",
+      "role": "main",
+      "label": "binds"
+    },
+    {
+      "from": "ui",
+      "to": "loop",
+      "role": "main"
+    },
+    {
+      "from": "ac",
+      "to": "llm",
+      "role": "worker"
+    },
+    {
+      "from": "loop",
+      "to": "flags",
+      "role": "worker"
+    },
+    {
+      "from": "load",
+      "to": "llm",
+      "role": "worker",
+      "route": "right"
+    }
+  ]
+}

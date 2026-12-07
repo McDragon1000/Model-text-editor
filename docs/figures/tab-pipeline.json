@@ -1,0 +1,23 @@
+{
+  "type": "pipeline",
+  "alt": "Tab autocomplete: the editor text goes to a worker thread, through the Llama model, back to the UI thread through root.after, and is inserted at the cursor.",
+  "width": 860,
+  "boxes": [
+    {"id": "text", "icon": "memory", "role": "memory", "title": "text_editor", "sub": "1.0 → END"},
+    {"id": "gen", "icon": "batch", "role": "worker", "title": "generate()", "sub": "daemon thread"},
+    {"id": "llm", "icon": "gpu", "role": "worker", "title": "self.llm", "sub": "model.gguf"},
+    {"id": "after", "icon": "handoff", "role": "main", "title": "root.after", "sub": "Tk event queue"},
+    {"id": "ins", "icon": "check", "role": "main", "title": "insert()", "sub": "at the cursor"}
+  ],
+  "arrows": [
+    {"from": "text", "to": "gen", "role": "memory", "label": "prompt"},
+    {"from": "gen", "to": "llm", "role": "worker", "label": "stream=True"},
+    {"from": "llm", "to": "after", "role": "worker", "label": "completion"},
+    {"from": "after", "to": "ins", "role": "main", "label": "after(0)"}
+  ],
+  "bands": [
+    {"role": "worker", "label": "worker thread", "boxes": ["gen", "llm"]},
+    {"role": "main", "label": "UI thread", "boxes": ["after", "ins"]}
+  ],
+  "rest": {"label": "editor buffer", "boxes": ["text"]}
+}
