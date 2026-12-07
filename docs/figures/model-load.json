@@ -1,0 +1,146 @@
+{
+  "type": "timeline",
+  "alt": "Startup: the UI thread builds the window and runs mainloop while a loader thread builds the Llama model; when it finishes, model_loaded flips and the loop button is enabled through root.after.",
+  "width": 860,
+  "duration": 69.4,
+  "lanes": [
+    {
+      "id": "main",
+      "role": "main",
+      "icon": "cpu",
+      "name": "UI thread",
+      "sub": "Tk mainloop"
+    },
+    {
+      "id": "load",
+      "role": "worker",
+      "icon": "disk",
+      "name": "loader",
+      "sub": "load()"
+    }
+  ],
+  "tracks_after": "main",
+  "tracks": [
+    {
+      "id": "ml",
+      "name": "",
+      "segments": [
+        {
+          "from": 0,
+          "to": 50,
+          "label": "False"
+        },
+        {
+          "from": 50,
+          "to": 69.4,
+          "label": "True",
+          "strong": true
+        }
+      ]
+    }
+  ],
+  "spans": [
+    {
+      "lane": "main",
+      "from": 0,
+      "to": 9.5,
+      "state": "work",
+      "label": "setup_ui()",
+      "icon": null,
+      "code": true
+    },
+    {
+      "lane": "main",
+      "from": 10,
+      "to": 50.5,
+      "state": "work",
+      "label": "mainloop · typing, files, Basic mode all work"
+    },
+    {
+      "lane": "main",
+      "from": 51,
+      "to": 59,
+      "state": "work",
+      "label": "enable",
+      "icon": null
+    },
+    {
+      "lane": "main",
+      "from": 59.5,
+      "to": 69.4,
+      "state": "work",
+      "label": "Edit ready",
+      "icon": null
+    },
+    {
+      "lane": "load",
+      "from": 9.5,
+      "to": 49.5,
+      "state": "work",
+      "label": "Llama(model_path, n_ctx=16384, …)",
+      "code": true
+    }
+  ],
+  "events": [
+    {
+      "lane": "load",
+      "at": 50,
+      "kind": "done"
+    }
+  ],
+  "arrows": [
+    {
+      "from": [
+        "main",
+        9.2
+      ],
+      "to": [
+        "load",
+        9.8
+      ],
+      "kind": "handoff",
+      "label": "thread.start()",
+      "label_dy": 30
+    },
+    {
+      "from": [
+        "load",
+        50
+      ],
+      "to": [
+        "track:ml",
+        50
+      ],
+      "kind": "write"
+    },
+    {
+      "from": [
+        "load",
+        50.3
+      ],
+      "to": [
+        "main",
+        51
+      ],
+      "kind": "signal",
+      "label": "root.after(0, …)",
+      "label_dy": -34
+    }
+  ],
+  "ticks": [
+    {
+      "at": 9.2,
+      "name": "t0",
+      "label": "loader starts"
+    },
+    {
+      "at": 50,
+      "name": "t1",
+      "label": "model ready"
+    }
+  ],
+  "tracks_header": {
+    "name": "shared flag",
+    "sub": "model_loaded"
+  }
+}

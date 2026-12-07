@@ -1,0 +1,146 @@
+{
+  "type": "timeline",
+  "alt": "Stopping the loop mid-stream: the click clears the flag at once, but the stream thread only sees it when the next chunk arrives; the finish step then sees the flag off and schedules nothing.",
+  "width": 860,
+  "duration": 69.4,
+  "lanes": [
+    {
+      "id": "main",
+      "role": "main",
+      "icon": "cpu",
+      "name": "UI thread",
+      "sub": "Tk mainloop"
+    },
+    {
+      "id": "w",
+      "role": "worker",
+      "icon": "batch",
+      "name": "stream thread",
+      "sub": "_stream_worker"
+    }
+  ],
+  "tracks_after": "main",
+  "tracks": [
+    {
+      "id": "on",
+      "name": "",
+      "segments": [
+        {
+          "from": 0,
+          "to": 16,
+          "label": "True",
+          "strong": true
+        },
+        {
+          "from": 16,
+          "to": 69.4,
+          "label": "False",
+          "alert": true
+        }
+      ]
+    }
+  ],
+  "spans": [
+    {
+      "lane": "main",
+      "from": 0,
+      "to": 12,
+      "state": "work",
+      "label": "mainloop"
+    },
+    {
+      "lane": "main",
+      "from": 12.5,
+      "to": 23,
+      "state": "work",
+      "label": "Stop Loop",
+      "icon": "stop"
+    },
+    {
+      "lane": "main",
+      "from": 23.5,
+      "to": 41.5,
+      "state": "work",
+      "label": "mainloop · still green"
+    },
+    {
+      "lane": "main",
+      "from": 42,
+      "to": 54,
+      "state": "work",
+      "label": "finish step",
+      "icon": null
+    },
+    {
+      "lane": "w",
+      "from": 0,
+      "to": 30,
+      "state": "work",
+      "label": "inside self.llm: next token",
+      "code": false
+    },
+    {
+      "lane": "w",
+      "from": 30.5,
+      "to": 41,
+      "state": "work",
+      "label": "break",
+      "icon": null
+    }
+  ],
+  "events": [
+    {
+      "lane": "w",
+      "at": 41,
+      "kind": "exit"
+    },
+    {
+      "lane": "main",
+      "at": 55,
+      "kind": "exit",
+      "label": "no reschedule"
+    }
+  ],
+  "arrows": [
+    {
+      "from": [
+        "main",
+        16
+      ],
+      "to": [
+        "track:on",
+        16
+      ],
+      "kind": "write"
+    },
+    {
+      "from": [
+        "w",
+        41
+      ],
+      "to": [
+        "main",
+        42
+      ],
+      "kind": "signal",
+      "label": "finally: after(0)",
+      "label_dy": -34
+    }
+  ],
+  "ticks": [
+    {
+      "at": 16,
+      "name": "t0",
+      "label": "click"
+    },
+    {
+      "at": 30.3,
+      "name": "t1",
+      "label": "chunk arrives"
+    }
+  ],
+  "tracks_header": {
+    "name": "shared flag",
+    "sub": "loop_…_enabled"
+  }
+}

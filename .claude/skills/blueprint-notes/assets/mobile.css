@@ -1,0 +1,29 @@
+
+/* Narrow screens only. Nothing above 700px wide is affected. */
+.fighint{display:none;}
+@media (max-width:700px){
+  body{padding:20px 16px 72px;}
+  h1{font-size:26px;line-height:32px;}
+  h2{font-size:20px;line-height:27px;}
+  .lead{font-size:18px;line-height:28px;}
+  p, ul, ol, ol.todo li, .callout p{font-size:16px;line-height:26px;}
+  .toggle{position:absolute;}
+  /* code: 11 px fits 46 columns on a 375 px phone (the authoring limit); longer lines scroll */
+  pre{padding:10px 10px;}
+  pre code{font-size:11px;line-height:17px;}
+  /* wide tables scroll inside themselves instead of widening the page */
+  table{display:block;overflow-x:auto;}
+  td:first-child{white-space:normal;}
+  /* figures: natural size, scroll sideways; turning the phone (wider than 700px) shows the desktop layout */
+  .figure{width:auto;left:auto;transform:none;}
+  .figscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .figscroll svg{width:auto;max-width:none;}
+  .fighint{display:block;font:500 12px/16px var(--font-sans);color:var(--ink-muted);margin:6px 0 0;}
+  .crumbs{font-size:12px;}
+}
+@media (max-width:700px){
+  .mgrid{padding:12px 14px;column-gap:6px;row-gap:8px;}
+  .mgrid .mn{grid-column:3/-1;padding-left:0;margin-top:-4px;}
+  .mgrid .mn:empty{display:none;}
+  .mnote::before{content:"";}
+}
